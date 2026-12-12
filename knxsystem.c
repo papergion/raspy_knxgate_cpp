@@ -84,6 +84,7 @@ char	logfilename[64] = {0};
 FILE   *fConfig;
 char	filename[64];
 int		timeToClose = 0;
+char	uartname[32] = {0};
 // =============================================================================================
 #define TLGR_MAXLEN  128
 
@@ -308,6 +309,7 @@ static void print_usage(const char *prog)	// NOT USED
 		 "  -g --gateway address [xxxx]\n"
 		 "  -m --my address [xxxx]\n"
 	     "  -f --file log name \n"
+		 "  -N --uart dev name (/dev/serial0)\n"
 		 );
 	exit(1);
 }
@@ -319,7 +321,7 @@ static char parse_opts(int argc, char *argv[])	// NOT USED
 		print_usage(PROGNAME);
 		return 3;
 	}
-
+	strcpy(uartname,"/dev/serial0");
 	while (1) {
 		static const struct option lopts[] = {
 //------------longname---optarg---short--      0=no optarg    1=optarg obbligatorio     2=optarg facoltativo
@@ -328,11 +330,12 @@ static char parse_opts(int argc, char *argv[])	// NOT USED
 			{ "gateway",	2, 0, 'g' },
 			{ "my",			2, 0, 'm' },
 			{ "verbose",    2, 0, 'v' },
+			{ "uart_name",	2, 0, 'N' },
 			{ "help",		0, 0, '?' },
 			{ NULL,			0, 0,  0  },
 		};
 		int c;
-		c = getopt_long(argc, argv, "n v::h f:g:m:", lopts, NULL);
+        c = getopt_long(argc, argv, "n v::h f:g:m:N::", lopts, NULL);
 		if (c == -1)
 			return 0;
 
@@ -363,6 +366,10 @@ static char parse_opts(int argc, char *argv[])	// NOT USED
 		case 'n':
 			answerMode = 1;
 			printf("push button: acquire new device address - model 1851.2\n");
+			break;
+		case 'N': // uart name
+			if (optarg) 
+				strcpy(uartname, optarg);
 			break;
 
 		case '?':
@@ -831,11 +838,11 @@ int main(int argc, char *argv[])
 
 	printf("UART_Initialization\n");
 	
-	fduart = open("/dev/serial0", O_RDWR | O_NOCTTY | O_NDELAY);		//Open in non blocking read/write mode
+	fduart = open(uartname, O_RDWR | O_NOCTTY | O_NDELAY);		//Open in non blocking read/write mode
 	if (fduart == -1) 
 	{
-		perror("open_port: Unable to open /dev/serial0 - ");
-		return(-1);
+		fprintf(stderr, "unable to open %s\n",uartname);
+        exit(EXIT_FAILURE);
 	}
 	strcpy(logfilename,"syslog");
 

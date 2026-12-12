@@ -28,9 +28,9 @@
 using namespace std;
 // =============================================================================================
 static int  mqttTimer = 0;
-static char mqVerbose = 0;
-static char mqttopen = 0;  //0=spento    1=richiesto    2=in corso     3=connesso
-static char domoticMode = 'H';
+static uint8_t mqVerbose = 0;
+static uint8_t mqttopen = 0;  //0=spento    1=richiesto    2=in corso     3=connesso
+static uint8_t domoticMode = 'H';
 static char mqttAddress[24];
 static int	volatile MQTTbusy = 0;
 // =============================================================================================
@@ -103,12 +103,12 @@ int processMessage(char * topicName, char * payLoad)
 {
   char dev[5];
   char *ch;
-  char devtype = 0;
+  uint8_t devtype = 0;
   int  device = 0xFF;
   int  from = 1;
-  char reply = 0;
-  char command = 0xFF;
-  char value = 0;
+  uint8_t reply = 0;
+  uint8_t command = 0xFF;
+  uint8_t value = 0;
 
   int  buflen = 0;
   char buffer[16] = {0};
@@ -552,11 +552,11 @@ char MQTTrequest(bus_knx_queue * busdata)
 
  // START pubblicazione stato device        [0xF5] [y] 32 00 12 01
 	int  device = 0;
-	char devtype = 0;
-	char action;
-	char topic[32];
-	char payload[64];
-	char nomeDevice[5];
+	uint8_t devtype = 0;
+	uint8_t action;
+	char    topic[32];
+	char    payload[64];
+	char    nomeDevice[5];
 
 	device = busdata->busid;
 	action = busdata->buscommand;
@@ -752,11 +752,11 @@ char MQTTcommand(bus_knx_queue * busdata)
 
  // START pubblicazione comando device        [0xF5] [y] 32 00 12 01
 	int  device = 0;
-	char devtype = 0;
-	char action;
-	char topic[32];
-	char payload[64];
-	char nomeDevice[5];
+	uint8_t devtype = 0;
+	uint8_t action;
+	char    topic[32];
+	char    payload[64];
+	char    nomeDevice[5];
 
 	device = busdata->busid;
 	action = busdata->buscommand;

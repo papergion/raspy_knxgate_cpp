@@ -53,7 +53,7 @@
 // =============================================================================================
 		time_t	rawtime;
 struct	tm *	timeinfo;
-char	verbose = 0;
+uint8_t 	verbose = 0;
 #define MAXDEVICE 0x1FFF	//
 char busdevType[MAXDEVICE] = {0};
 int		ixdevice;
@@ -62,8 +62,8 @@ int		fduart = -1;
 struct termios tios_bak;
 struct termios tios;
 int    keepRunning = 1;
-char   initialize = 0;
-char   logFlag = 0;
+uint8_t    initialize = 0;
+uint8_t    logFlag = 0;
 // =============================================================================================
 FILE   *buslog;
 char	logfilename[64] = {0};
@@ -75,6 +75,7 @@ int  timeToClose = 0;
 char    rx_buffer[512];
 int     rx_len;
 int     rx_max = 500;
+char	uartname[32] = {0};
 // =============================================================================================
 const char * type_descri[] =
 {
@@ -157,6 +158,7 @@ static void print_usage(const char *prog)	// NOT USED
 	     "  -l --long log \n"
 	     "  -f --file name log\n"
 	     "  -F --file name msg\n"
+		 "  -N --uart dev name (/dev/serial0)\n"
 		 );
 	exit(1);
 }
@@ -168,7 +170,7 @@ static char parse_opts(int argc, char *argv[])	// NOT USED
 		print_usage(PROGNAME);
 		return 3;
 	}
-
+	strcpy(uartname,"/dev/serial0");
 	while (1) {
 		static const struct option lopts[] = {
 //------------longname---optarg---short--      0=no optarg    1=optarg obbligatorio     2=optarg facoltativo
@@ -177,11 +179,12 @@ static char parse_opts(int argc, char *argv[])	// NOT USED
 			{ "verbose",    0, 0, 'v' },
 			{ "file",       1, 0, 'f' },
 			{ "File",       1, 0, 'F' },
+			{ "uart_name",	2, 0, 'N' },
 			{ "help",		0, 0, '?' },
 			{ NULL, 0, 0, 0 },
 		};
 		int c;
-		c = getopt_long(argc, argv, "i v l h f:F:", lopts, NULL);
+        c = getopt_long(argc, argv, "i v l h f:F:N::", lopts, NULL);
 		if (c == -1)
 			return 0;
 
@@ -208,6 +211,10 @@ static char parse_opts(int argc, char *argv[])	// NOT USED
 		case 'l':
 			logFlag = 2;
 			printf("Long log\n");
+			break;
+		case 'N': // uart name
+			if (optarg) 
+				strcpy(uartname, optarg);
 			break;
 
 		case '?':
@@ -334,7 +341,7 @@ void rxBufferLoad(int tries)
 {
 	int r = -1;
 	int loop = 0;
-	char sbyte;
+	uint8_t  sbyte;
 	rx_len = 0;
 	if (tries < 10)
 	{
@@ -380,11 +387,11 @@ int main(int argc, char *argv[])
 
 	printf("UART_Initialization\n");
 	
-	fduart = open("/dev/serial0", O_RDWR | O_NOCTTY | O_NDELAY);		//Open in non blocking read/write mode
+	fduart = open(uartname, O_RDWR | O_NOCTTY | O_NDELAY);		//Open in non blocking read/write mode
 	if (fduart == -1) 
 	{
-		perror("open_port: Unable to open /dev/serial0 - ");
-		return(-1);
+		fprintf(stderr, "unable to open %s\n",uartname);
+        exit(EXIT_FAILURE);
 	}
 	if (logfilename[0])
 	{
@@ -513,15 +520,15 @@ int main(int argc, char *argv[])
 // 08 B4 10 0C 0B 31 E1 00 81 0D
 //				WORD_VAL busfrom;
 				WORD_VAL busdevice;
-//				char busrequest = rx_buffer[6];	  // E1
+//				uint8_t  busrequest = rx_buffer[6];	  // E1
 
 				busdevice.Val = 0; 
 				busdevice.byte.HB = rx_buffer[4]; // 0B 
 				busdevice.byte.LB = rx_buffer[5]; //    31
 //				busfrom.byte.HB	  = rx_buffer[2]; // 10 
 //				busfrom.byte.LB   = rx_buffer[3]; //    0C
-				char buscommand   = rx_buffer[8]; // 81
-				char devtype = 0;
+				uint8_t  buscommand   = rx_buffer[8]; // 81
+				uint8_t  devtype = 0;
 
 				// 1:switch       3:dimmer   
 				// 8:tapparella   9:tapparella pct   

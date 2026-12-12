@@ -98,13 +98,13 @@ char	hueverbose = 0;	// 1=hueverbose     2=hueverbose+      3=debug
 	char my_macaddress[13];
 	char my_shortaddress[12];
 // =============================================================================================
-unsigned char iDevice = 0;
-unsigned char iDiscovered = 0;
+uint8_t iDevice = 0;
+uint8_t iDiscovered = 0;
 
 std::vector<hue_device_t> _devices;
-volatile char cache_id = 0xff;
-volatile char cache_state;
-volatile char cache_value;
+volatile uint8_t cache_id = 0xff;
+volatile uint8_t cache_state;
+volatile uint8_t cache_value;
 
 extern std::vector<hue_knx_queue> _schedule;
 // =============================================================================================
@@ -207,7 +207,7 @@ void tryMyIp(void)
     freeifaddrs(ifaddr);
 }
 // ===================================================================================
-void setState(char id, char state, char value) {
+void setState(uint8_t id, uint8_t state, uint8_t value) {
   if (id < _devices.size()) {
     if (state != 0xFF) _devices[(int)id].state = state;
     if (value)         _devices[(int)id].value = value;
@@ -407,7 +407,7 @@ void _onTCPList(TCPSocket *client, char * url, char * body)
   // This will hold the response string
   string response;
 
-  char first = 0;
+  uint8_t first = 0;
   // Client is requesting all devices - limit is bufsize (2920 bytes)
   if (0 == id)
   {
@@ -489,7 +489,7 @@ void _onTCPControl(TCPSocket *client, char * url, char * body)
 	  {
 		  --id;
 
-		  char _command = 0;
+		  uint8_t _command = 0;
 		  int oldvalue = _devices[id].value;
 		  int value100 = 0;
 		  int value255 = 0;
@@ -582,7 +582,7 @@ void _onTCPControl(TCPSocket *client, char * url, char * body)
   }
 }
 // ===================================================================================
-int HUE_start(char verb)
+int HUE_start(uint8_t verb)
 {
 	int rc = 1;
 	hueverbose = verb;

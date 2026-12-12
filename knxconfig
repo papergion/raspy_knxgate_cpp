@@ -1,17 +1,10 @@
 {"coverpct":"false","devclear":"true"}
-{"device":"0B0A","type":"9","maxp":"100","descr":"ape"}
-{"device":"0B11","type":"19"}
-{"device":"0B0B","type":"8","maxp":"80","descr":"barca"}
-{"device":"0B1F","type":"18"}
-{"device":"0C30","type":"1","maxp":"","descr":"erba"}
-{"device":"0C31","type":"1","maxp":"","descr":"fiore"}
-{"device":"0C32","type":"1","maxp":"","descr":"gelo"}
-{"device":"0C33","type":"1","maxp":"","descr":"sole"}
-{"device":"0B22","type":"4","maxp":"","descr":"topo"}
-{"device":"0B2D","type":"24"}
-{"device":"0B24","type":"1","maxp":"","descr":"vino"}
-{"device":"0B25","type":"1","maxp":"","descr":"water"}
-{"device":"0B28","type":"1","maxp":"","descr":"zombi"}
-{"device":"0B29","type":"4","descr":"ancora"}
-{"device":"0B2F","type":"24"}
-{"device":"0BDB","type":"219","descr":"debug"}
+{"device":"0C01","type":"1","descr":"luce simone"}
+{"device":"0C03","type":"1","descr":"luce bagno"}
+{"device":"0C05","type":"1","descr":"luce cristina"}
+{"device":"0C07","type":"1","descr":"luce corridoio"}
+{"device":"0C09","type":"1","descr":"luce camera"}
+{"device":"0C0B","type":"1","descr":"luce salotto"}
+{"device":"0C0D","type":"1","descr":"luce cucina"}
+{"device":"0C30","type":"x30","descr":"uscita 5 interfaccia i2c: 20"}
+{"device":"0C41","type":"x41","cmd":"0C01","descr":"ingresso 6 interfaccia i2c: 21”}

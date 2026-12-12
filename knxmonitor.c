@@ -45,7 +45,7 @@
 struct	tm *	timeinfo;
 char	pduFormat = 0;
 char	deviceFrom = 0;
-char	uartname[24] = {0};
+char	uartname[32] = {0};
 unsigned char sspeed = 3;
 char	verbose = 0;	// 1=verbose     2=verbose+      3=debug    ...
 // =============================================================================================

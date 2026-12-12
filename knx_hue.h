@@ -24,10 +24,10 @@ typedef struct {
 } hue_knx_queue;
 
 // =============================================================================================
-void setState(char id, char state, char value);
+void setState(uint8_t id, uint8_t state, uint8_t value);
 char addDevice(const char * device_name, unsigned char initvalue, int busaddr);
 char addDevice(const char * device_name, int busaddr);
-int  HUE_start(char verb);
+int  HUE_start(uint8_t verb);
 void HUE_stop(void);
 // ===================================================================================
 #endif

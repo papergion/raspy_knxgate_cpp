@@ -92,11 +92,11 @@ int		timeTopoll = 0;
 char	immediatePicUpdate = 0;
 char	verbose = 0;	// 1=verbose     2=verbose+      3=debug      4=trace
 // =============================================================================================
-static const char *serial0   = "/dev/serial0";	// gpio uart 1
+char	uartname[32] = {0};
 static const char *i2cdevice = "/dev/i2c-1";	// I2C bus
 // =============================================================================================
-char    i2cgate = 0;		// accesso schede locali i2c
-char    i2cbase = 3;		// default i2c local address (High Byte)
+uint8_t    i2cgate = 0;		// accesso schede locali i2c
+uint8_t    i2cbase = 3;		// default i2c local address (High Byte)
 //char	i2caddress;
 char	i2cON = 0;			// stato di rele ON su uscita I2C
 char	i2cOUT[16];				// valore corrente uscite i2c (una per ogni sub-address)
@@ -115,10 +115,10 @@ char	i2cswitch = 0;
 //  knx:  0-1-2=pulsante      3-4-5=deviatore
 //  i2c:  0-5=fisso           1-4=deviatore        2-3=pulsante
 ------------------------------------------------------------------------------------------------*/
-char    huegate = 0;		// simulazione hue gate per alexa
-char    mqttgate = 0;		// connessione in/out a broker mqtt
-char    huemqtt_direct = 0;	// 1: ponte diretto hue -> mqtt (stati)     2: ponte hue -> mqtt (comandi)
-char    uartgate = 1;		// connessione in/out serial0 (uart)
+uint8_t    huegate = 0;		// simulazione hue gate per alexa
+uint8_t    mqttgate = 0;		// connessione in/out a broker mqtt
+uint8_t    huemqtt_direct = 0;	// 1: ponte diretto hue -> mqtt (stati)     2: ponte hue -> mqtt (comandi)
+uint8_t    uartgate = 1;		// connessione in/out serial0 (uart)
 char	mqttbroker[32] = {0};
 char	user[24] = {0};
 char	password[24] = {0};
@@ -212,14 +212,14 @@ enum _TCP_SM
     socklen_t server_len, client_len;
     int  opt = 1;
     char tcpBuffer[1024] = {0};
-	char tcpuart = 0;
+	uint8_t tcpuart = 0;
 // =============================================================================================
 char	sbyte;
-char    rx_prefix;
+uint8_t    rx_prefix;
 char    rx_buffer[255];
 int     rx_len;
 int     rx_max = 250;
-char    rx_internal;
+uint8_t    rx_internal;
 // ===================================================================================
 int  setFirst(void);
 static void print_usage(const char *prog);
@@ -385,6 +385,7 @@ static void print_usage(const char *prog)	// NOT USED
 		 "  -s --i2c switch type [0-1-2]\n"		//0=fix x rele - puls x knx    1=fix x rele - deviatore x knx     2=pulsante all     3=pulsante knx    deviatore rele
 		 "  -D --direct connection hue->mqtt  1:state  2:command\n"
 //		 "  -N --nouart no serial connection\n"		// comando privato
+		 "  -N --uart dev name (/dev/serial0)\n"
 		 );
 	exit(1);
 }
@@ -396,7 +397,7 @@ static char parse_opts(int argc, char *argv[])	// NOT USED
 		print_usage(PROGNAME);
 		return 3;
 	}
-
+	strcpy(uartname,"/dev/serial0");
 	while (1) {
 		static const struct option lopts[] = {
 //------------longname---optarg---short--      0=no optarg    1=optarg obbligatorio     2=optarg facoltativo
@@ -408,14 +409,15 @@ static char parse_opts(int argc, char *argv[])	// NOT USED
 			{ "user",       2, 0, 'U' },
 			{ "password",   2, 0, 'P' },
 			{ "direct",     2, 0, 'D' },
-			{ "nouart",     0, 0, 'N' },
+//			{ "nouart",     0, 0, 'N' },
+			{ "uart_name",	2, 0, 'N' },
 			{ "i2c",        2, 0, 'I' },
 			{ "switch",     1, 0, 's' },
 			{ "help",		0, 0, '?' },
 			{ NULL, 0, 0, 0 },
 		};
 		int c;
-		c = getopt_long(argc, argv, "uv::HB::U:P:DNI::s:h", lopts, NULL);
+        c = getopt_long(argc, argv, "uv::HB::U:P:DN::I::s:h", lopts, NULL);
 		if (c == -1)
 			return 0;
 
@@ -454,9 +456,18 @@ static char parse_opts(int argc, char *argv[])	// NOT USED
 				huemqtt_direct=aTOchar(optarg);
 			if ((huemqtt_direct == 0) || (huemqtt_direct > 2)) huemqtt_direct = 1;		// simulazione hue gate per alexa
 			break;
-		case 'N':
-			printf("no uart serial connection\n");
-			uartgate = 0;	// senza connessione uart
+//		case 'N':
+//			printf("no uart serial connection\n");
+//			uartgate = 0;	// senza connessione uart
+//			break;
+		case 'N': // uart name
+			if (optarg) 
+				strcpy(uartname, optarg);
+			else
+			{
+				printf("no uart serial connection\n");
+				uartgate = 0;	// senza connessione uart
+			}
 			break;
 		case 'B':
 			if (optarg) 
@@ -531,10 +542,10 @@ void UART_start(void)
 	printf("UART_Initialization\n");
 	fduart = -1;
 	
-	fduart = open(serial0, O_RDWR | O_NOCTTY | O_NDELAY);		//Open in non blocking read/write mode
+	fduart = open(uartname, O_RDWR | O_NOCTTY | O_NDELAY);		//Open in non blocking read/write mode
 	if (fduart == -1) 
 	{
-		perror("open_port: Unable to open /dev/serial0 - \n");
+		fprintf(stderr, "unable to open %s\n",uartname);
         exit(EXIT_FAILURE);
 	}
 
@@ -735,7 +746,7 @@ void bufferPicLoad(char * decBuffer)
 {
   char busid[8];
   WORD_VAL  device;
-  char devtype;
+  uint8_t devtype;
   char alexadescr[32] = {0};
   char stype[8];
 
@@ -834,7 +845,7 @@ void BufferMemo(char * decBuffer, char hueaction)  //  hueaction 1=add device
 {
   char busid[8];
   int  device;
-  char devtype;
+  uint8_t devtype;
   char alexadescr[32] = {0};
   char stype[8];
 
@@ -885,9 +896,9 @@ void BufferMemo(char * decBuffer, char hueaction)  //  hueaction 1=add device
 	  {
 
 	  // memorizza in tabella i2cInpDev - indirizzi i2c di input
-		char i2cadr = (devtype & 0x0F) | i2cbase;	// indirizzo i2c
-		char i2cBusIx = device & 0x0F;				// numero switch 0-7 
-		char i2cmask = 1;
+		uint8_t i2cadr = (devtype & 0x0F) | i2cbase;	// indirizzo i2c
+		uint8_t i2cBusIx = device & 0x0F;				// numero switch 0-7 
+		uint8_t i2cmask = 1;
 		i2cmask <<= i2cBusIx;						// mask bit 1
 
 		int i = 0;
@@ -922,23 +933,23 @@ void mqtt_dequeueExec( void)
 	int  m = 0; // _schedule.begin();
 	WORD_VAL  busid;
 	busid.Val = _schedule_b[m].busid;
-	char bustype = busdevType[(int)busid.Val];
+	uint8_t bustype = busdevType[(int)busid.Val];
 	if (bustype == 0) 
 	{
 		bustype = _schedule_b[m].bustype;
 		busdevType[(int)busid.Val] = bustype;
 	}
 //	int  hueid = (int) _schedule_b[m].hueid;
-	char command = _schedule_b[m].buscommand;
-	char value = _schedule_b[m].busvalue;
-//	char request = _schedule_b[m].busrequest;
-	char from = (_schedule_b[m].busfrom & 0xFF);
+	uint8_t command = _schedule_b[m].buscommand;
+	uint8_t value = _schedule_b[m].busvalue;
+//	uint8_t request = _schedule_b[m].busrequest;
+	uint8_t from = (_schedule_b[m].busfrom & 0xFF);
 //	_schedule_b.erase(_schedule_b.begin());
 
 //	printf("dequeued - id:%02x  command:%02x  value:%d  bus:%02x  type:%02x  des: %s\n", hueid, huecommand, pctvalue, busid, bustype, _devices[hueid].name);
 //	// comandi  01 accendi       02 spegni     04 alza / aumenta       05 abbassa 
 	busdevState[(int)busid.Val] = command;
-	char requestBuffer[32];
+	uint8_t requestBuffer[32];
 	int requestLen = 0;
 //	if (request != 0x15)
 	{
@@ -1078,12 +1089,12 @@ void hue_dequeueExec( void)
 {
 	int  m = 0; // _schedule.begin();
 	int  hueid = (int) _schedule[m].hueid;
-	char huecommand = _schedule[m].huecommand;
-	char pctvalue = _schedule[m].pctvalue;
-	char huevalue = _schedule[m].huevalue;
+	uint8_t huecommand = _schedule[m].huecommand;
+	uint8_t pctvalue = _schedule[m].pctvalue;
+	uint8_t huevalue = _schedule[m].huevalue;
 	WORD_VAL busid;
 	busid.Val = _devices[hueid].busaddress;
-	char bustype = busdevType[(int)busid.Val];
+	uint8_t bustype = busdevType[(int)busid.Val];
 	_schedule.erase(_schedule.begin());
 
 	if (verbose)
@@ -1093,10 +1104,10 @@ void hue_dequeueExec( void)
 	char requestBuffer[16];
 	int requestLen = 0;
 
-	char command = 0;		// da passare a esecuzione comando mqtt
-	char buscommand = 0;	// da inviare sul bus
+	uint8_t command = 0;		// da passare a esecuzione comando mqtt
+	uint8_t buscommand = 0;	// da inviare sul bus
 	int  pct = 0;
-	char stato = _devices[hueid].state;
+	uint8_t stato = _devices[hueid].state;
 	if ((bustype >= 0x30) && (bustype <= 0x3F))	// dispositivo i2c
 	{
 		bus_knx_queue _i2ccmd;
@@ -1314,14 +1325,14 @@ void hue_dequeueExec( void)
 char I2Crequest(bus_knx_queue * busdata, char option)  // 1=answer ack      2=answer state      3=answer all
 {
 	int  busx = busdata->busid;
-	char busid = (busdata->busid) & 0x07;
+	uint8_t busid = (busdata->busid) & 0x07;
 //	char command = busdata->buscommand;
 //	char bustype = busdata->bustype;
 //	char busvalue = busdata->busvalue;
-	char bValue = 1;
+	uint8_t bValue = 1;
 	bValue<<=busid;		// indirizza bit a 1
 
-	char i2cadr = (busdata->bustype) & 0x0F;
+	uint8_t i2cadr = (busdata->bustype) & 0x0F;
 	i2cx = (int)i2cadr;
 	i2cadr |= i2cbase;
 
@@ -1442,7 +1453,7 @@ int main(int argc, char *argv[])
 	rxBufferLoad(10);	// discard uart input
 
 
-	char sbyte;
+	uint8_t sbyte;
 	for (int i=0; i<MAXDEVICE; i++) 
 	{
 		busdevType[i] = 0;
@@ -1557,7 +1568,7 @@ int main(int argc, char *argv[])
   // knx ridotto  [0xF7] [y] 01 0F 01 81 01 aa
 
 			WORD_VAL busid;
-			char devtype;
+			uint8_t devtype;
 			rx_internal = 9;
 			if (verbose) fprintf(stderr," (%c) msg\n",rx_buffer[1]);	// scrittura a video
 
@@ -1599,7 +1610,7 @@ int main(int argc, char *argv[])
 		if ((rx_internal == 1) && ((rx_buffer[1] == 'u') || (rx_buffer[1] == 'm')) && (rx_buffer[0] == 0xF4)) 
 		{ // START pubblicazione stato device        [0xF4] [u] 0B 23 31
 			WORD_VAL busid;
-			char devtype;
+			uint8_t devtype;
 			rx_internal = 9;
 			if (verbose) fprintf(stderr," %c msg\n",rx_buffer[1]);	// scrittura a video
 
@@ -1617,7 +1628,7 @@ int main(int argc, char *argv[])
 			_knxrx.bustype = devtype;
 //			_knxrx.baseaddress = 0;
 
-			char hueid = busdevHue[(int)busid.Val];
+			uint8_t hueid = busdevHue[(int)busid.Val];
 
 			if (hueid != 0xff) 
 			{
@@ -1655,7 +1666,7 @@ int main(int argc, char *argv[])
 			if (i2cInpDev[ixpoll] == 0)	// indirizzi i2c sw di input
 				ixpoll = 0;
 		// lettura i2c
-			char temp = I2C_read(i2cInpDev[ixpoll]);	// temp = input fisico
+			uint8_t temp = I2C_read(i2cInpDev[ixpoll]);	// temp = input fisico
 		// applicazione mask (bit che interessano)
 			temp &= i2cInpMask[ixpoll];					// temp = input logico - solo bits input
 		// test cambiamenti
@@ -1663,13 +1674,13 @@ int main(int argc, char *argv[])
 			{
 				if (verbose)
 					printf("i2c input %02X changed to %02X\n",i2cInpDev[ixpoll],temp);
-				char chgd = i2cIN[ixpoll] ^= temp;		// chgd mask cambiati (1)
+				uint8_t chgd = i2cIN[ixpoll] ^= temp;		// chgd mask cambiati (1)
 				i2cIN[ixpoll] = temp;
 
 		// in temp i nuovi valori (1/0)    in chgd i cambiati (1) o rimasti uguali (0)
 
 		// bit per bit analizza i cambiati
-				char scan = 1;
+				uint8_t scan = 1;
 				int ixd = 0;
 				while (scan)
 				{
@@ -1677,8 +1688,8 @@ int main(int argc, char *argv[])
 					{
 						WORD_VAL busid;
 						busid.Val = i2cInpBusAddress[ixpoll][ixd];
-						char bustyp = busdevType[(int)busid.Val];
-						char command;
+						uint8_t bustyp = busdevType[(int)busid.Val];
+						uint8_t command;
 						if (temp & scan)	// 1=contatto aperto   (off)
 							command = 0x80;
 						else
